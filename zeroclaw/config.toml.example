@@ -1,0 +1,61 @@
+# ZeroClaw configuration — Config V2 format.
+# Copy this file to config.toml and fill in your values before first run.
+# The agent exits with a clear error (not a silent hang) if config.toml is missing.
+#
+# Migration from OpenClaw: zeroclaw migrate --from-openclaw /path/to/openclaw/config.yml
+
+[server]
+# Address and port for the REST + OpenAI-compatible API
+host = "0.0.0.0"
+port = 3002
+
+[grpc]
+# gRPC interface port
+port = 9090
+
+[metrics]
+# Prometheus metrics scrape endpoint
+port = 9091
+# Set to false to disable metrics collection
+enabled = true
+
+[llm]
+# Primary provider: "anthropic" | "openai" | "google" | "ollama"
+provider = "anthropic"
+# Model name as recognised by the provider
+model = "claude-sonnet-4-6"
+# API key is read from the environment variable matching the provider:
+#   anthropic -> ANTHROPIC_API_KEY
+#   openai    -> OPENAI_API_KEY
+#   google    -> GOOGLE_API_KEY
+
+[llm.ollama]
+# Only required when provider = "ollama"
+base_url = "http://host.docker.internal:11434"
+
+[storage]
+# SQLite database path inside the container (maps to the zeroclaw-data volume)
+path = "/var/lib/zeroclaw/state.db"
+
+[tools]
+# Allowlist of tool categories. Remove categories you do not need.
+enabled = [
+  "filesystem",
+  "shell",
+  "browser",
+  "search",
+]
+
+[tools.shell]
+# Landlock/Bubblewrap sandbox profile: "strict" | "moderate" | "permissive"
+sandbox = "strict"
+
+[tools.browser]
+# Headless browser backend: "chromium" | "firefox"
+backend = "chromium"
+
+[logging]
+# Log level: "error" | "warn" | "info" | "debug" | "trace"
+level = "info"
+# Log format: "json" | "text"
+format = "json"

@@ -1,0 +1,46 @@
+services:
+  nanobot:
+    build:
+      context: .
+      args:
+        REPO_URL: ${NANOBOT_REPO_URL:-https://github.com/HKUDS/nanobot}
+        # SECURITY: pin to a commit SHA for any non-throwaway use.
+        REPO_REF: ${NANOBOT_REPO_REF:-main}
+    image: nanobot:local
+    container_name: nanobot
+    ports:
+      - "18790:18790"    # gateway
+      - "127.0.0.1:8900:8900"    # API, localhost-only
+    volumes:
+      - nanobot-data:/home/nanobot/.nanobot
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      MINIMAX_API_KEY: ${MINIMAX_API_KEY:-}
+      KIMI_API_KEY: ${KIMI_API_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+    # bubblewrap requires SYS_ADMIN for namespace isolation (unprivileged user namespaces).
+    # This matches the upstream docker-compose.yml security posture.
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+      - seccomp:unconfined
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 1g
+        reservations:
+          cpus: "0.25"
+          memory: 256m
+    restart: unless-stopped
+
+volumes:
+  nanobot-data:

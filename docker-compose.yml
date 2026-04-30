@@ -1,0 +1,25 @@
+# Root compose — includes all 7 agents.
+# Requires Docker Compose v2.20+ for the include: directive.
+#
+# WARNING: docker compose up starts ALL 7 agents simultaneously.
+# For individual agents: docker compose up <service-name>
+#   e.g. docker compose up nanoclaw
+#        docker compose up ironclaw postgres
+#
+# Port map (no conflicts when all 7 run simultaneously):
+#   nanoclaw  — none (stdio only)
+#   nanobot   — 8000
+#   picoclaw  — 18800
+#   ironclaw  — 3001  (postgres on 5432, internal only)
+#   zeroclaw  — 3002 (REST), 9090 (gRPC), 9091 (Prometheus)
+#   hermes    — 8642
+#   pi        — none (stdio); 3003 only if RPC mode enabled
+
+include:
+  - nanoclaw/docker-compose.yml
+  - nanobot/docker-compose.yml
+  - picoclaw/docker-compose.yml
+  - ironclaw/docker-compose.yml
+  - zeroclaw/docker-compose.yml
+  - hermes/docker-compose.yml
+  - pi-agents/docker-compose.yml

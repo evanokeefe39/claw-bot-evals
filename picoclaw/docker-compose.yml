@@ -1,0 +1,21 @@
+services:
+  picoclaw:
+    # Official image from Sipeed GHCR only. Do NOT pull from Docker Hub — namespace
+    # squatting with crypto scam packages is documented in the official PicoClaw README.
+    # Pin digest in production: ghcr.io/sipeed/picoclaw:latest@sha256:<digest>
+    image: ghcr.io/sipeed/picoclaw:latest
+    container_name: picoclaw
+    ports:
+      - "18800:18800"
+    volumes:
+      - picoclaw-data:/root/.picoclaw
+    environment:
+      # REQUIRED for Docker Desktop: without 0.0.0.0 the web UI is unreachable from host.
+      PICOCLAW_GATEWAY_HOST: "0.0.0.0"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    restart: unless-stopped
+
+volumes:
+  picoclaw-data:

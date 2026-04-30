@@ -1,0 +1,25 @@
+services:
+  zeroclaw:
+    # Official image from zeroclaw-labs GHCR only.
+    # SECURITY: zeroclaw.org and zeroclaw.net are impersonation domains — not official.
+    # The only authoritative image source is ghcr.io/zeroclaw-labs/zeroclaw.
+    # Pin digest in production: ghcr.io/zeroclaw-labs/zeroclaw:latest@sha256:<digest>
+    image: ghcr.io/zeroclaw-labs/zeroclaw:latest
+    container_name: zeroclaw
+    ports:
+      - "3002:3002"    # REST + OpenAI-compatible API
+      - "9090:9090"    # gRPC
+      - "9091:9091"    # Prometheus metrics
+    volumes:
+      # config.toml is REQUIRED. Agent will not start without it.
+      # Copy config.toml.example to config.toml and fill in your values before first run.
+      - ./config.toml:/etc/zeroclaw/config.toml:ro
+      - zeroclaw-data:/var/lib/zeroclaw
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+    restart: unless-stopped
+
+volumes:
+  zeroclaw-data:

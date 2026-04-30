@@ -1,0 +1,29 @@
+services:
+  nanoclaw:
+    build:
+      context: .
+      args:
+        REPO_URL: ${NANOCLAW_REPO_URL:-https://github.com/qwibitai/nanoclaw}
+        # SECURITY: pin to a commit SHA, not a branch name
+        # e.g. NANOCLAW_REPO_REF=abc1234def5678...
+        REPO_REF: ${NANOCLAW_REPO_REF:-main}
+    image: nanoclaw:local
+    container_name: nanoclaw
+    stdin_open: true
+    tty: true
+    volumes:
+      - nanoclaw-data:/app/data
+      # NanoClaw spawns OS-level Docker containers per chat group (its core isolation model).
+      # It requires access to the host Docker socket. This grants the container
+      # full Docker API access — equivalent to root on the host. Acceptable for a
+      # local eval; do not expose this in a multi-tenant or production environment.
+      # On Windows Docker Desktop, Docker Compose handles this path correctly.
+      # If running docker compose manually from Git Bash, the path is handled
+      # by Docker Desktop (no MSYS translation issue in YAML, only in shell scripts).
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+    restart: "no"
+
+volumes:
+  nanoclaw-data:

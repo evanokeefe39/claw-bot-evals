@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ironclaw-postgres
+    environment:
+      POSTGRES_USER: ${IRONCLAW_DB_USER:-ironclaw}
+      # REQUIRED at runtime: set IRONCLAW_DB_PASSWORD before docker compose up.
+      # Using :- (not :?) so docker compose build does not fail without the var set.
+      POSTGRES_PASSWORD: ${IRONCLAW_DB_PASSWORD:-}
+      POSTGRES_DB: ${IRONCLAW_DB_NAME:-ironclaw}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # SECURITY: never expose 5432 externally.
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${IRONCLAW_DB_USER:-ironclaw} -d ${IRONCLAW_DB_NAME:-ironclaw}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  ironclaw:
+    build:
+      context: .
+      args:
+        REPO_URL: ${IRONCLAW_REPO_URL:-https://github.com/nearai/ironclaw}
+        # SECURITY: pin to a commit SHA for non-throwaway use.
+        REPO_REF: ${IRONCLAW_REPO_REF:-main}
+    image: ironclaw:local
+    container_name: ironclaw
+    ports:
+      - "3001:3000"     # agent API + webhook server (HTTP_PORT=3000 matches Dockerfile EXPOSE)
+    volumes:
+      - ironclaw-data:/home/ironclaw
+    environment:
+      DATABASE_URL: postgres://${IRONCLAW_DB_USER:-ironclaw}:${IRONCLAW_DB_PASSWORD}@postgres:5432/${IRONCLAW_DB_NAME:-ironclaw}
+      # Worker image for sandboxed tool execution. Must be pulled and tagged before first run.
+      # Run: docker compose --profile setup run worker-pull
+      SANDBOX_IMAGE: ironclaw-worker:latest
+      HTTP_PORT: "3000"
+      HTTP_HOST: "0.0.0.0"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # NEAR AI Cloud (TEE attestation only works on NEAR AI Cloud, not local Docker)
+      NEAR_ACCOUNT_ID: ${NEAR_ACCOUNT_ID:-}
+      NEAR_PRIVATE_KEY: ${NEAR_PRIVATE_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # One-time setup: pulls the worker sandbox image and tags it as ironclaw-worker:latest.
+  # Docker Compose does not auto-pull images referenced only by env var.
+  # Run once before first use: docker compose --profile setup run --rm worker-pull
+  worker-pull:
+    image: docker:cli
+    profiles: [setup]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: >
+      sh -c "docker pull nearaidev/ironclaw-nearai-worker:latest &&
+             docker tag nearaidev/ironclaw-nearai-worker:latest ironclaw-worker:latest &&
+             echo 'Worker image ready as ironclaw-worker:latest'"
+
+volumes:
+  postgres-data:
+  ironclaw-data:

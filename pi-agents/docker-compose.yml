@@ -1,0 +1,37 @@
+services:
+  pi:
+    build:
+      context: .
+      args:
+        USE_SOURCE: ${PI_USE_SOURCE:-false}
+        REPO_URL: ${PI_REPO_URL:-https://github.com/badlogic/pi-mono}
+        # SECURITY: pin to a commit SHA when USE_SOURCE=true
+        REPO_REF: ${PI_REPO_REF:-main}
+    image: pi-agents:local
+    container_name: pi
+    stdin_open: true
+    tty: true
+    volumes:
+      - pi-data:/root/.pi
+      # Mount current working directory as workspace so Pi can read/write local files
+      - .:/workspace
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      COHERE_API_KEY: ${COHERE_API_KEY:-}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      TOGETHER_API_KEY: ${TOGETHER_API_KEY:-}
+      FIREWORKS_API_KEY: ${FIREWORKS_API_KEY:-}
+    # Expose RPC port only if you enable RPC mode (pi --rpc). Off by default.
+    # ports:
+    #   - "3003:3003"
+    cap_drop:
+      - ALL
+    restart: "no"
+
+volumes:
+  pi-data:

@@ -1,0 +1,57 @@
+services:
+  hermes:
+    # Official image is on Docker Hub, not GHCR.
+    image: nousresearch/hermes-agent:latest
+    container_name: hermes
+    ports:
+      - "8642:8642"    # OpenAI-compatible gateway API
+    # shm_size required for Playwright/browser automation tools
+    shm_size: 1g
+    volumes:
+      # Upstream data path is /opt/data (not /root/.hermes).
+      - hermes-data:/opt/data
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      MODAL_TOKEN_ID: ${MODAL_TOKEN_ID:-}
+      MODAL_TOKEN_SECRET: ${MODAL_TOKEN_SECRET:-}
+      # Match container UID/GID to the host user running docker compose to avoid
+      # permission issues on the /opt/data volume.
+      HERMES_UID: ${HERMES_UID:-1000}
+      HERMES_GID: ${HERMES_GID:-1000}
+    # SETUP REQUIRED before first run:
+    #   docker run -it --rm -v hermes-data:/opt/data nousresearch/hermes-agent setup
+    # After setup completes, start the gateway with:
+    #   docker compose up hermes
+    command: ["gateway", "run"]
+    # First run: keep stdin_open/tty until the gateway is confirmed healthy.
+    # For daemon mode after setup: remove these two lines and set restart: unless-stopped.
+    stdin_open: true
+    tty: true
+    restart: "no"
+
+  # Dashboard service — currently broken in the official Docker image (open issue #12243,
+  # April 2026, P2). The dashboard startup runs npm install in a read-only overlayfs layer,
+  # which fails silently or with EACCES. No fixed image tag exists yet.
+  # Uncomment only if the issue has been resolved upstream.
+  #
+  # hermes-dashboard:
+  #   image: nousresearch/hermes-agent:latest
+  #   container_name: hermes-dashboard
+  #   ports:
+  #     - "9119:9119"
+  #   volumes:
+  #     - hermes-data:/opt/data
+  #   environment:
+  #     GATEWAY_HEALTH_URL: http://hermes:8642
+  #   command: ["dashboard"]
+  #   depends_on:
+  #     - hermes
+  #   restart: unless-stopped
+
+volumes:
+  hermes-data:
